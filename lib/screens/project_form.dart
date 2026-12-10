@@ -17,6 +17,8 @@ class _ProjectFormState extends State<ProjectForm> {
   late final techs = TextEditingController(text: widget.project?.techs);
   late final link = TextEditingController(text: widget.project?.link);
 
+  late String status = widget.project?.status ?? 'En cours';
+
   Future<void> _save() async {
     if (!_key.currentState!.validate()) return;
     await AppDatabase.instance.saveProject(Project(
@@ -26,6 +28,7 @@ class _ProjectFormState extends State<ProjectForm> {
       description: desc.text.trim(),
       techs: techs.text.trim(),
       link: link.text.trim(),
+      status: status,
     ));
     if (mounted) Navigator.pop(context, true);
   }
@@ -67,6 +70,15 @@ class _ProjectFormState extends State<ProjectForm> {
                     ? null
                     : 'Le lien doit commencer par http';
               },
+            ),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<String>(
+              initialValue: status,
+              decoration: _dec('Statut'),
+              items: ['En cours', 'Terminé']
+                  .map((v) => DropdownMenuItem(value: v, child: Text(v)))
+                  .toList(),
+              onChanged: (v) => status = v!,
             ),
             const SizedBox(height: 24),
             FilledButton.icon(

@@ -42,30 +42,32 @@ class Student {
 class Skill {
   final int? id;
   final int studentId;
-  final String name;
+  final String name, category;
   final int level; // 0 a 100
 
   const Skill(
       {this.id,
       required this.studentId,
       required this.name,
-      required this.level});
+      required this.level,
+      this.category = 'Autre'});
 
   Map<String, dynamic> toMap() =>
-      {'id': id, 'studentId': studentId, 'name': name, 'level': level};
+      {'id': id, 'studentId': studentId, 'name': name, 'level': level, 'category': category};
 
   factory Skill.fromMap(Map<String, dynamic> m) => Skill(
         id: m['id'] as int?,
         studentId: m['studentId'] as int,
         name: m['name'] as String,
         level: m['level'] as int,
+        category: m['category'] as String? ?? 'Autre',
       );
 }
 
 class Project {
   final int? id;
   final int studentId;
-  final String title, description, techs, link;
+  final String title, description, techs, link, status;
 
   const Project({
     this.id,
@@ -74,6 +76,7 @@ class Project {
     required this.description,
     required this.techs,
     required this.link,
+    this.status = 'Terminé',
   });
 
   Map<String, dynamic> toMap() => {
@@ -83,6 +86,7 @@ class Project {
         'description': description,
         'techs': techs,
         'link': link,
+        'status': status,
       };
 
   factory Project.fromMap(Map<String, dynamic> m) => Project(
@@ -92,6 +96,7 @@ class Project {
         description: m['description'] as String,
         techs: m['techs'] as String,
         link: m['link'] as String,
+        status: m['status'] as String? ?? 'Terminé',
       );
 
   List<String> get techList =>

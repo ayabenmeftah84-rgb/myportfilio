@@ -34,6 +34,7 @@ class _SkillsTabState extends State<SkillsTab> {
   Future<void> _form([Skill? skill]) async {
     final name = TextEditingController(text: skill?.name ?? '');
     double level = (skill?.level ?? 50).toDouble();
+    String category = skill?.category ?? 'Autre';
     final formKey = GlobalKey<FormState>();
 
     final ok = await showDialog<bool>(
@@ -50,6 +51,15 @@ class _SkillsTabState extends State<SkillsTab> {
                 validator: (v) => (v == null || v.trim().isEmpty)
                     ? 'Champ obligatoire'
                     : null,
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                initialValue: category,
+                decoration: const InputDecoration(labelText: 'Catégorie'),
+                items: ['Langage', 'Framework', 'Outil', 'Autre']
+                    .map((v) => DropdownMenuItem(value: v, child: Text(v)))
+                    .toList(),
+                onChanged: (v) => category = v!,
               ),
               const SizedBox(height: 16),
               Text('Niveau : ${level.round()} %'),
@@ -79,16 +89,29 @@ class _SkillsTabState extends State<SkillsTab> {
         id: skill?.id,
         studentId: widget.studentId,
         name: name.text.trim(),
-        level: level.round()));
+        level: level.round(),
+        category: category));
     await _load();
   }
 
   Future<void> _delete(Skill s) async {
-    if (await confirmDialog(context, 'Supprimer « ${s.name} » ?')) {
-      await AppDatabase.instance.deleteSkill(s.id!);
-      await _load();
-      if (mounted) showSnack(context, 'Compétence supprimée');
-    }
+    await AppDatabase.instance.deleteSkill(s.id!);
+    await _load();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text('« ${s.name} » supprimée'),
+      action: SnackBarAction(
+        label: 'Annuler',
+        onPressed: () async {
+          await AppDatabase.instance.saveSkill(Skill(
+              studentId: s.studentId,
+              name: s.name,
+              level: s.level,
+              category: s.category));
+          await _load();
+        },
+      ),
+    ));
   }
 
   @override
@@ -97,7 +120,9 @@ class _SkillsTabState extends State<SkillsTab> {
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : items.isEmpty
-              ? const Center(child: Text('Aucune compétence. Appuyez sur +'))
+              ? const EmptyState(
+                  icon: Icons.bolt,
+                  text: 'Aucune compétence. Appuyez sur +')
               : ListView.builder(
                   padding: const EdgeInsets.only(bottom: 90),
                   itemCount: items.length,
@@ -107,7 +132,7 @@ class _SkillsTabState extends State<SkillsTab> {
                       margin: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 6),
                       child: ListTile(
-                        title: Text(s.name),
+                        title: Text('${s.name}  ·  ${s.category}'),
                         subtitle: Padding(
                           padding: const EdgeInsets.only(top: 8),
                           child: LinearProgressIndicator(

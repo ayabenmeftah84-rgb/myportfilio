@@ -1,7 +1,7 @@
 # MyPortfolio (Flutter)
 
 Application mobile de portfolio étudiant — Projet Développement Mobile.
-Auteure : Eya Benmefteh (Licence 3ème année Génie Logiciel et Systèmes d'Information, Institut International de Technologie de Sfax).
+Auteures : Eya Benmefteh et Zeineb Ghribi (Licence 3ème année Génie Logiciel et Systèmes d'Information, Institut International de Technologie de Sfax).
 
 ## Fonctionnalités
 
@@ -12,7 +12,7 @@ Auteure : Eya Benmefteh (Licence 3ème année Génie Logiciel et Systèmes d'Inf
 - **GitHub (API REST)** : liste des dépôts d'un pseudo, gestion du chargement et des erreurs, import d'un dépôt comme projet.
 - **Qualité** : contrôle de la qualité des données du portfolio avec 15 règles de validation et un score en pourcentage (démarche inspirée du projet Data Quality Pipeline).
 - **Export PDF** du portfolio (aperçu, impression, partage).
-- **Mode clair / sombre** manuel.
+- **Mode clair / sombre** manuel, conservé après fermeture.
 - **Persistance** : base SQLite locale, données conservées après fermeture de l'application.
 
 ## Structure du code
@@ -70,10 +70,9 @@ Si vous modifiez ces données de départ, désinstallez l'application (ou efface
 
 ## Dépendances
 
-`sqflite`, `path`, `http`, `url_launcher`, `pdf`, `printing`.
+`sqflite`, `path`, `http`, `url_launcher`, `pdf`, `printing`, `shared_preferences`.
 
 ## Limites connues
 
 - Pas de tests automatisés (scénario de démonstration testé manuellement).
-- Le choix clair / sombre n'est pas conservé après la fermeture de l'application.
-- Le portfolio de binôme fourni (Mariem Trabelsi) est fictif.
+- Les informations du portfolio de Zeineb Ghribi sont des exemples à compléter.

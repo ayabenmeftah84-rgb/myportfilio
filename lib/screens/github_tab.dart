@@ -35,6 +35,11 @@ class _GithubTabState extends State<GithubTab> {
   }
 
   Future<void> _import(Repo r) async {
+    final existing = await AppDatabase.instance.projects(widget.studentId);
+    if (existing.any((p) => p.link == r.url)) {
+      if (mounted) showSnack(context, 'Ce dépôt est déjà dans les projets');
+      return;
+    }
     await AppDatabase.instance.saveProject(Project(
       studentId: widget.studentId,
       title: r.name,

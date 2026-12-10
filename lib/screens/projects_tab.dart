@@ -3,6 +3,7 @@ import '../db/database.dart';
 import '../models/models.dart';
 import 'project_detail.dart';
 import 'project_form.dart';
+import 'widgets.dart';
 
 class ProjectsTab extends StatefulWidget {
   final int studentId;
@@ -16,6 +17,8 @@ class _ProjectsTabState extends State<ProjectsTab> {
   List<Project> items = [];
   bool loading = true;
   String query = '';
+  String status = 'Tous';
+  final search = TextEditingController();
 
   @override
   void initState() {
@@ -27,6 +30,7 @@ class _ProjectsTabState extends State<ProjectsTab> {
   @override
   void dispose() {
     widget.refresh.removeListener(_load);
+    search.dispose();
     super.dispose();
   }
 
@@ -51,8 +55,8 @@ class _ProjectsTabState extends State<ProjectsTab> {
   // Recherche dans le titre, la description et les technologies
   List<Project> get _filtered {
     final q = query.trim().toLowerCase();
-    if (q.isEmpty) return items;
     return items
+        .where((p) => status == 'Tous' || p.status == status)
         .where((p) =>
             p.title.toLowerCase().contains(q) ||
             p.description.toLowerCase().contains(q) ||
@@ -71,6 +75,7 @@ class _ProjectsTabState extends State<ProjectsTab> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                   child: TextField(
+                    controller: search,
                     onChanged: (v) => setState(() => query = v),
                     decoration: const InputDecoration(
                       hintText: 'Rechercher un projet ou une technologie',
@@ -79,12 +84,23 @@ class _ProjectsTabState extends State<ProjectsTab> {
                     ),
                   ),
                 ),
+                Wrap(
+                  spacing: 8,
+                  children: ['Tous', 'En cours', 'Terminé']
+                      .map((v) => ChoiceChip(
+                            label: Text(v),
+                            selected: status == v,
+                            onSelected: (_) => setState(() => status = v),
+                          ))
+                      .toList(),
+                ),
                 Expanded(
                   child: list.isEmpty
-                      ? Center(
-                          child: Text(items.isEmpty
+                      ? EmptyState(
+                          icon: Icons.work_outline,
+                          text: items.isEmpty
                               ? 'Aucun projet. Appuyez sur +'
-                              : 'Aucun résultat'))
+                              : 'Aucun résultat')
                       : ListView.builder(
                           padding: const EdgeInsets.only(bottom: 90),
                           itemCount: list.length,
@@ -97,9 +113,25 @@ class _ProjectsTabState extends State<ProjectsTab> {
                                 title: Text(p.title,
                                     style: const TextStyle(
                                         fontWeight: FontWeight.bold)),
-                                subtitle: Text(p.description,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis),
+                                subtitle: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text('${p.status} · ${p.description}',
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis),
+                                      Wrap(
+                                          spacing: 6,
+                                          children: p.techList
+                                              .map((t) => ActionChip(
+                                                    label: Text(t),
+                                                    onPressed: () => setState(() {
+                                                      search.text = t;
+                                                      query = t;
+                                                    }),
+                                                  ))
+                                              .toList()),
+                                    ]),
                                 trailing: const Icon(Icons.chevron_right),
                                 onTap: () async {
                                   await Navigator.push(

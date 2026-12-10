@@ -14,9 +14,16 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  late Future<List<Student>> _future = AppDatabase.instance.students();
+  late Future<(List<Student>, Map<int, int>)> _future = _fetch();
 
-  void _reload() => setState(() => _future = AppDatabase.instance.students());
+  Future<(List<Student>, Map<int, int>)> _fetch() async => (
+        await AppDatabase.instance.students(),
+        await AppDatabase.instance.projectCounts()
+      );
+
+  void _reload() => setState(() {
+        _future = _fetch();
+      });
 
   Future<void> _create() async {
     final s = await showStudentForm(context);
@@ -47,7 +54,7 @@ class _HomeScreenState extends State<HomeScreen> {
               onPressed: () => toggleTheme(context)),
         ],
       ),
-      body: FutureBuilder<List<Student>>(
+      body: FutureBuilder<(List<Student>, Map<int, int>)>(
         future: _future,
         builder: (c, snap) {
           if (snap.hasError) {
@@ -56,7 +63,7 @@ class _HomeScreenState extends State<HomeScreen> {
           if (!snap.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
-          final students = snap.data!;
+          final (students, counts) = snap.data!;
           if (students.isEmpty) {
             return const Center(
                 child:
@@ -75,7 +82,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           CircleAvatar(radius: 28, child: Text(s.initials)),
                       title: Text(s.name,
                           style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Text(s.filiere),
+                      subtitle: Text('${s.filiere}\n${counts[s.id] ?? 0} projet(s)'),
                       trailing: IconButton(
                         tooltip: 'Supprimer ce portfolio',
                         icon: const Icon(Icons.delete_outline),

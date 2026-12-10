@@ -19,21 +19,70 @@ class AppDatabase {
 
   Future<Database> _open() async {
     final path = join(await getDatabasesPath(), 'myportfolio.db');
-    return openDatabase(path, version: 1, onCreate: (d, v) async {
+    return openDatabase(path, version: 3, onCreate: (d, v) async {
       await d.execute('''CREATE TABLE student(
         id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, filiere TEXT,
         etablissement TEXT, bio TEXT, email TEXT, github TEXT)''');
       await d.execute('''CREATE TABLE skill(
         id INTEGER PRIMARY KEY AUTOINCREMENT, studentId INTEGER,
-        name TEXT, level INTEGER)''');
+        name TEXT, level INTEGER, category TEXT DEFAULT 'Autre')''');
       await d.execute('''CREATE TABLE project(
         id INTEGER PRIMARY KEY AUTOINCREMENT, studentId INTEGER,
-        title TEXT, description TEXT, techs TEXT, link TEXT)''');
+        title TEXT, description TEXT, techs TEXT, link TEXT,
+        status TEXT DEFAULT 'Terminé')''');
       await _seed(d);
+      await _enrich(d);
+    }, onUpgrade: (d, oldV, newV) async {
+      if (oldV < 2) {
+        await d.execute(
+            "ALTER TABLE skill ADD COLUMN category TEXT DEFAULT 'Autre'");
+        await d.execute(
+            "ALTER TABLE project ADD COLUMN status TEXT DEFAULT 'Terminé'");
+        await _enrich(d);
+      }
+      if (oldV < 3) {
+        await d.update('student',
+            {'name': 'Zeineb Ghribi', 'email': 'zeineb.ghribi@gmail.com'},
+            where: 'name = ?', whereArgs: ['Zeineb Ghribi ']);
+      }
     });
   }
 
-  // Donnees initiales : portfolio d'Eya (CV) + un binome fictif.
+  // Categories, statuts et description de SkillUp.
+  Future<void> _enrich(Database d) async {
+    const cats = {
+      'Langage': ['Python', 'Java', 'SQL / MySQL'],
+      'Framework': ['Apache Spark (PySpark)', 'React / Vite / Node.js',
+          'Spring Boot', 'Flutter / Dart'],
+      'Outil': ['Git / GitHub / GitHub Actions (CI)', 'Tests unitaires (Pytest)',
+          'MySQL'],
+    };
+    for (final c in cats.entries) {
+      for (final n in c.value) {
+        await d.update('skill', {'category': c.key},
+            where: 'name = ?', whereArgs: [n]);
+      }
+    }
+    await d.update('project', {'status': 'En cours'},
+        where: 'title = ?', whereArgs: ['MyPortfolio']);
+    await d.update(
+        'project',
+        {
+          'description':
+              'Carnet de révisions en React : recherche de livres avec Open Library, favoris, tâches et assistant IA Gemini.',
+          'techs': 'React, Open Library API, Gemini API',
+        },
+        where: 'title = ? AND techs = ?',
+        whereArgs: ['SkillUp', 'À compléter']);
+  }
+
+  Future<Map<int, int>> projectCounts() async {
+    final rows = await (await db).rawQuery(
+        'SELECT studentId, COUNT(*) AS n FROM project GROUP BY studentId');
+    return {for (final r in rows) r['studentId'] as int: r['n'] as int};
+  }
+
+  // Donnees initiales : portfolio d'Eya (CV) + un binome.
   Future<void> _seed(Database d) async {
     final s1 = await d.insert(
         'student',
@@ -49,18 +98,18 @@ class AppDatabase {
         ).toMap()
           ..remove('id'));
 
-    // Binôme FICTIF (exemple) : à remplacer par une vraie personne si besoin.
+    // Binôme : les informations ci-dessous sont des exemples à compléter.
     final s2 = await d.insert(
         'student',
         const Student(
-          name: 'Mariem Trabelsi',
+          name: 'Zeineb Ghribi',
           filiere:
               'Licence 3ème année – Génie Logiciel et Systèmes d\'Information',
           etablissement: 'Institut International de Technologie de Sfax',
           bio:
               'Étudiante en génie logiciel, passionnée par le développement d\'applications Java et mobiles et par la conception de bases de données.',
-          email: 'mariem.trabelsi@example.com',
-          github: 'octocat',
+          email: 'zeineb.ghribi@gmail.com',
+          github: 'zeinebghribi89-rgb',
         ).toMap()
           ..remove('id'));
     for (final e in [
@@ -131,7 +180,7 @@ class AppDatabase {
           link: 'https://github.com/ayabenmeftah84-rgb/skillup'),
       Project(
           studentId: s1,
-          title: 'Stage IoT – 9antra Bridge',
+          title: 'Stage backend dans IIT',
           description:
               'Stage de 2ème année (1 mois) : travail sur des concepts et solutions d\'Internet des Objets au sein d\'une équipe technique, application des connaissances en programmation et systèmes d\'information en contexte professionnel.',
           techs: 'IoT, Systèmes d\'information',
@@ -146,6 +195,37 @@ class AppDatabase {
     ]) {
       await d.insert('project', p.toMap()..remove('id'));
     }
+    for (final p in [
+      Project(
+          studentId: s1,
+          title: 'Data Quality Pipeline',
+          description:
+              'Pipeline reproductible de qualité des données (profilage, nettoyage, validation) sur 77 679 annonces parisiennes (Inside Airbnb), avec Spark en mode local. 18 règles de validation Great Expectations : 17 respectées après nettoyage contre 5 avant. 48 lignes aux valeurs extrêmes mises en quarantaine avec motif documenté, 12 colonnes vides supprimées, prix convertis en numérique. Expérience d\'injection d\'erreurs (9 types, 4 500 erreurs) : taux de détection de 82,2 %. Tests Pytest exécutés à chaque push via GitHub Actions.',
+          techs:
+              'Python, Apache Spark, Great Expectations, Pytest, GitHub Actions',
+          link: 'https://github.com/zeinebghribi89-rgb/data-quality-pipeline'),
+      Project(
+          studentId: s1,
+          title: 'SkillUp',
+          description:
+              'Projet personnel publié sur GitHub. (Description à compléter : objectif, fonctionnalités, rôle.)',
+          techs: 'À compléter',
+          link: 'https://github.com/zeinebghribi89-rgb/skillup'),
+      Project(
+          studentId: s1,
+          title: 'Stage IoT – dans TELNET',
+          description:
+              'Stage de 2ème année (1 mois) : travail sur des concepts et solutions d\'Internet des Objets au sein d\'une équipe technique, application des connaissances en programmation et systèmes d\'information en contexte professionnel.',
+          techs: 'IoT, Systèmes d\'information',
+          link: ''),
+      Project(
+          studentId: s1,
+          title: 'MyPortfolio',
+          description:
+              'Application mobile Flutter de portfolio étudiant : base locale SQLite, CRUD des compétences et projets, intégration de l\'API REST GitHub.',
+          techs: 'Flutter, Dart, SQLite, REST API',
+          link: 'https://github.com/zeinebghribi89-rgb'),
+    ]) {
   }
 
   // ---- Etudiants
